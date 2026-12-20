@@ -1,0 +1,18 @@
+{
+  "name": "Badminton score keeper",
+  "short_name": "Badminton",
+  "description": "Offline courtside badminton score tracker with auto-generated player strengths, weaknesses, and match analytics.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f172a",
+  "theme_color": "#020617",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
