@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Badminton shuttlecock">
+  <rect width="512" height="512" rx="72" fill="#151f3a"/>
+  <circle cx="256" cy="256" r="190" fill="#151f3a" stroke="#3b465d" stroke-width="10"/>
+  <g transform="rotate(16 256 256)">
+    <path d="M157 230 L250 126 L337 346 L278 390 Z" fill="#f7f8fa"/>
+    <path d="M157 230 L250 126 L263 158 L176 256 Z" fill="#ffffff"/>
+    <path d="M176 256 L263 158 L276 190 L194 278 Z" fill="#ffffff"/>
+    <path d="M194 278 L276 190 L290 225 L211 302 Z" fill="#ffffff"/>
+    <path d="M211 302 L290 225 L309 269 L228 329 Z" fill="#ffffff"/>
+    <path d="M228 329 L309 269 L337 346 L278 390 Z" fill="#ffffff"/>
+    <g fill="none" stroke="#9daac1" stroke-width="7" stroke-linecap="round">
+      <path d="M206 160 L278 343"/>
+      <path d="M231 150 L305 331"/>
+      <path d="M181 181 L265 350"/>
+    </g>
+    <g fill="none" stroke="#38bdf8" stroke-width="11" stroke-linecap="round">
+      <path d="M147 229 L311 363"/>
+      <path d="M181 260 L300 238"/>
+    </g>
+    <path d="M228 332 L278 390 C300 413 337 407 360 377 C385 345 373 316 337 289 Z" fill="#f7f8fa"/>
+  </g>
+</svg>
