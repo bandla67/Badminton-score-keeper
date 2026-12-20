@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#020617" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <title>Badminton Tracker Pro</title>
+  <style>
+    :root {
+      --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --muted: #94a3b8;
+      --p1: #3b82f6; --opp: #f43f5e; --win: #10b981; --err: #f59e0b;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 75px; }
+    header { background: #020617; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; position: sticky; top: 0; z-index: 10; }
+    header h1 { margin: 0; font-size: 1.1rem; }
+    .badge { font-size: 0.75rem; background: #064e3b; color: #34d399; padding: 3px 8px; border-radius: 12px; }
+    .container { padding: 12px; max-width: 600px; margin: auto; }
+    .controls { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    select, input, button { background: var(--card); color: var(--text); border: 1px solid #334155; padding: 8px 10px; border-radius: 8px; font-size: 0.9rem; }
+    button { cursor: pointer; font-weight: 600; transition: transform 0.08s ease; }
+    button:active { transform: scale(0.96); }
+    .player-card { background: var(--card); border-radius: 12px; padding: 12px; margin-bottom: 12px; border-top: 4px solid var(--p1); }
+    .player-card.opp { border-top-color: var(--opp); }
+    .score-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .score-header input { font-size: 1.05rem; font-weight: bold; width: 65%; background: transparent; border: none; border-bottom: 1px dashed #475569; padding: 2px; }
+    .score-num { font-size: 2.2rem; font-weight: 800; }
+    .tag-label { font-size: 0.75rem; color: var(--muted); margin: 6px 0 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .btn-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+    .btn-grid.gift { grid-template-columns: repeat(4, 1fr); }
+    .btn-own { background: rgba(16, 185, 129, 0.15); border-color: var(--win); color: #6ee7b7; padding: 10px 4px; font-size: 0.8rem; }
+    .btn-gift { background: rgba(245, 158, 11, 0.15); border-color: var(--err); color: #fcd34d; padding: 10px 4px; font-size: 0.8rem; }
+    .action-bar { display: flex; gap: 8px; margin-bottom: 12px; }
+    .action-bar button { flex: 1; padding: 10px; }
+    .summary-box { background: #1e293b; border-radius: 12px; padding: 14px; margin-bottom: 14px; border: 1px solid #334155; }
+    .summary-box h3 { margin: 0 0 10px; font-size: 1.05rem; color: #38bdf8; }
+    .insight-item { font-size: 0.9rem; line-height: 1.45; margin-bottom: 8px; padding-left: 10px; border-left: 3px solid #475569; }
+    .insight-strength { border-color: var(--win); }
+    .insight-weakness { border-color: var(--opp); }
+    .insight-tip { border-color: #38bdf8; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    nav { position: fixed; bottom: 0; width: 100%; background: #020617; display: flex; border-top: 1px solid #334155; z-index: 10; }
+    nav button { flex: 1; border: none; border-radius: 0; padding: 13px 4px; background: transparent; color: var(--muted); font-size: 0.82rem; }
+    nav button.active { color: #38bdf8; border-top: 2px solid #38bdf8; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; text-align: center; background: var(--card); }
+    th, td { border: 1px solid #334155; padding: 6px; }
+    th { background: #0f172a; }
+    .alert-banner { background: #0369a1; color: white; padding: 10px 12px; border-radius: 8px; margin-bottom: 12px; font-size: 0.88rem; line-height: 1.4; display: none; }
+    .backup-card { background: var(--card); border-radius: 12px; padding: 14px; margin-top: 14px; border: 1px solid #334155; }
+    .backup-card h4 { margin: 0 0 8px; font-size: 0.95rem; }
+    .match-card { background: var(--card); border-radius: 10px; padding: 12px; margin-bottom: 10px; border: 1px solid #334155; display: flex; justify-content: space-between; align-items: center; }
+    .match-card.active-match { border-color: #38bdf8; background: #172554; }
+    .match-meta { font-size: 0.8rem; color: var(--muted); margin-top: 3px; }
+    .match-actions { display: flex; gap: 6px; }
+    .match-actions button { padding: 6px 10px; font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Badminton Tracker</h1>
+  <span class="badge" id="activeMatchBadge">Match 1</span>
+</header>
+
+<div class="container">
+  <!-- TAB 1: COURTSIDE TAP -->
+  <div id="tab-tap" class="tab-content active">
+    <div class="controls">
+      <select id="matchFormat" onchange="saveCurrentMatch()" style="flex:1;">
+        <option value="21">21 Points (Int @ 11)</option>
+        <option value="15">15 Points (Int @ 8)</option>
+      </select>
+      <button onclick="createNewMatch()" style="background:#0284c7; border:none;">+ New Match</button>
+      <button onclick="clearMatch()" style="color:#f87171;">Reset</button>
+    </div>
+
+    <div id="intervalBanner" class="alert-banner"></div>
+
+    <!-- Player 1 -->
+    <div class="player-card">
+      <div class="score-header">
+        <input type="text" id="p1Name" value="Player 1" onchange="saveCurrentMatch()" />
+        <div class="score-num" id="p1Score">0</div>
+      </div>
+      <div class="tag-label">Own (Winner / Hard Shot)</div>
+      <div class="btn-grid">
+        <button class="btn-own" onclick="addPoint('p1', 'own', 'SM')">SM<br><small>Smash</small></button>
+        <button class="btn-own" onclick="addPoint('p1', 'own', 'DR')">DR<br><small>Drop</small></button>
+        <button class="btn-own" onclick="addPoint('p1', 'own', 'CL')">CL<br><small>Clear</small></button>
+        <button class="btn-own" onclick="addPoint('p1', 'own', 'NS')">NS<br><small>Net</small></button>
+        <button class="btn-own" onclick="addPoint('p1', 'own', 'DV')">DV<br><small>Drive</small></button>
+      </div>
+      <div class="tag-label">Gift (Opponent Error)</div>
+      <div class="btn-grid gift">
+        <button class="btn-gift" onclick="addPoint('p1', 'gift', 'N')">N<br><small>Net</small></button>
+        <button class="btn-gift" onclick="addPoint('p1', 'gift', 'O')">O<br><small>Out</small></button>
+        <button class="btn-gift" onclick="addPoint('p1', 'gift', 'S')">S<br><small>Serv</small></button>
+        <button class="btn-gift" onclick="addPoint('p1', 'gift', 'F')">F<br><small>Foot</small></button>
+      </div>
+    </div>
+
+    <!-- Opponent -->
+    <div class="player-card opp">
+      <div class="score-header">
+        <input type="text" id="oppName" value="Opponent" onchange="saveCurrentMatch()" />
+        <div class="score-num" id="oppScore">0</div>
+      </div>
+      <div class="tag-label">Own (Winner / Hard Shot)</div>
+      <div class="btn-grid">
+        <button class="btn-own" onclick="addPoint('opp', 'own', 'SM')">SM<br><small>Smash</small></button>
+        <button class="btn-own" onclick="addPoint('opp', 'own', 'DR')">DR<br><small>Drop</small></button>
+        <button class="btn-own" onclick="addPoint('opp', 'own', 'CL')">CL<br><small>Clear</small></button>
+        <button class="btn-own" onclick="addPoint('opp', 'own', 'NS')">NS<br><small>Net</small></button>
+        <button class="btn-own" onclick="addPoint('opp', 'own', 'DV')">DV<br><small>Drive</small></button>
+      </div>
+      <div class="tag-label">Gift (P1 Error)</div>
+      <div class="btn-grid gift">
+        <button class="btn-gift" onclick="addPoint('opp', 'gift', 'N')">N<br><small>Net</small></button>
+        <button class="btn-gift" onclick="addPoint('opp', 'gift', 'O')">O<br><small>Out</small></button>
+        <button class="btn-gift" onclick="addPoint('opp', 'gift', 'S')">S<br><small>Serv</small></button>
+        <button class="btn-gift" onclick="addPoint('opp', 'gift', 'F')">F<br><small>Foot</small></button>
+      </div>
+    </div>
+
+    <div class="action-bar">
+      <button onclick="undoLast()">Undo Last</button>
+      <button onclick="switchTab('summary')" style="background:#0284c7; border:none;">Auto Summary</button>
+    </div>
+  </div>
+
+  <!-- TAB 2: AUTO SUMMARY & INSIGHTS -->
+  <div id="tab-summary" class="tab-content">
+    <div id="summaryOutput"></div>
+  </div>
+
+  <!-- TAB 3: SCORE SHEET & CSV -->
+  <div id="tab-sheet" class="tab-content">
+    <div class="action-bar">
+      <button onclick="exportCSV()" style="background:#059669; border:none;">Export Current CSV</button>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th rowspan="2">#</th>
+          <th colspan="3" id="thP1">Player 1</th>
+          <th colspan="3" id="thOpp">Opponent</th>
+        </tr>
+        <tr>
+          <th>Pts</th><th>Gift</th><th>Own</th>
+          <th>Pts</th><th>Gift</th><th>Own</th>
+        </tr>
+      </thead>
+      <tbody id="sheetBody"></tbody>
+    </table>
+  </div>
+
+  <!-- TAB 4: MATCHES ARCHIVE & BACKUP -->
+  <div id="tab-matches" class="tab-content">
+    <div class="action-bar">
+      <button onclick="createNewMatch()" style="background:#0284c7; border:none;">+ Start New Match</button>
+      <button onclick="exportAllCSV()" style="background:#059669; border:none;">Export All CSV</button>
+    </div>
+
+    <div id="matchList"></div>
+
+    <div class="backup-card">
+      <h4>Backup & Restore All Matches</h4>
+      <div class="action-bar" style="margin-bottom:0;">
+        <button onclick="backupJSON()">Backup All (JSON)</button>
+        <button onclick="document.getElementById('restoreFile').click()">Restore (JSON)</button>
+        <input type="file" id="restoreFile" accept=".json" style="display:none;" onchange="restoreJSON(event)" />
+      </div>
+    </div>
+  </div>
+</div>
+
+<nav>
+  <button id="nav-tap" class="active" onclick="switchTab('tap')">Courtside</button>
+  <button id="nav-summary" onclick="switchTab('summary')">Summary</button>
+  <button id="nav-sheet" onclick="switchTab('sheet')">Sheet</button>
+  <button id="nav-matches" onclick="switchTab('matches')">Matches</button>
+</nav>
+
+<script>
+  const labels = {
+    SM: 'Smashes', DR: 'Drop Shots', CL: 'Clears', NS: 'Net Shots', DV: 'Drives/Pushes',
+    N: 'Net Errors', O: 'Out Shots', S: 'Service Faults', F: 'Footwork Errors'
+  };
+
+  function makeBlankMatch(index = 1) {
+    return {
+      id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      title: 'Match ' + index,
+      date: new Date().toLocaleDateString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
+      p1Name: 'Player 1',
+      oppName: 'Opponent',
+      format: '21',
+      history: []
+    };
+  }
+
+  let store = JSON.parse(localStorage.getItem('badmintonMultiApp')) || null;
+
+  if (!store) {
+    const legacy = JSON.parse(localStorage.getItem('badmintonApp'));
+    if (legacy && Array.isArray(legacy.history)) {
+      const m = makeBlankMatch(1);
+      m.p1Name = legacy.p1Name || 'Player 1';
+      m.oppName = legacy.oppName || 'Opponent';
+      m.format = legacy.format || '21';
+      m.history = legacy.history;
+      store = { activeId: m.id, matches: [m] };
+    } else {
+      const m = makeBlankMatch(1);
+      store = { activeId: m.id, matches: [m] };
+    }
+  }
+
+  function getActiveMatch() {
+    let m = store.matches.find(x => x.id === store.activeId);
+    if (!m) {
+      if (store.matches.length === 0) store.matches.push(makeBlankMatch(1));
+      m = store.matches[0];
+      store.activeId = m.id;
+    }
+    return m;
+  }
+
+  function persist() {
+    localStorage.setItem('badmintonMultiApp', JSON.stringify(store));
+    render();
+  }
+
+  function saveCurrentMatch() {
+    const m = getActiveMatch();
+    m.p1Name = document.getElementById('p1Name').value || 'Player 1';
+    m.oppName = document.getElementById('oppName').value || 'Opponent';
+    m.format = document.getElementById('matchFormat').value;
+    persist();
+  }
+
+  function createNewMatch() {
+    const m = makeBlankMatch(store.matches.length + 1);
+    const prev = getActiveMatch();
+    m.p1Name = prev.p1Name;
+    m.format = prev.format;
+    store.matches.unshift(m);
+    store.activeId = m.id;
+    document.getElementById('intervalBanner').style.display = 'none';
+    persist();
+    switchTab('tap');
+  }
+
+  function loadMatch(id) {
+    store.activeId = id;
+    document.getElementById('intervalBanner').style.display = 'none';
+    persist();
+    switchTab('tap');
+  }
+
+  function deleteMatch(id) {
+    if (!confirm('Delete this match permanently?')) return;
+    store.matches = store.matches.filter(m => m.id !== id);
+    if (store.matches.length === 0) {
+      const fresh = makeBlankMatch(1);
+      store.matches.push(fresh);
+      store.activeId = fresh.id;
+    } else if (store.activeId === id) {
+      store.activeId = store.matches[0].id;
+    }
+    persist();
+  }
+
+  function addPoint(scorer, type, code) {
+    const m = getActiveMatch();
+    m.history.push({ scorer, type, code });
+    persist();
+    checkInterval();
+  }
+
+  function undoLast() {
+    const m = getActiveMatch();
+    m.history.pop();
+    persist();
+  }
+
+  function clearMatch() {
+    if (confirm('Reset all points in the current match?')) {
+      const m = getActiveMatch();
+      m.history = [];
+      document.getElementById('intervalBanner').style.display = 'none';
+      persist();
+    }
+  }
+
+  function checkInterval() {
+    const m = getActiveMatch();
+    const intPoint = m.format === '15' ? 8 : 11;
+    const p1Pts = m.history.filter(h => h.scorer === 'p1').length;
+    const oppPts = m.history.filter(h => h.scorer === 'opp').length;
+    const banner = document.getElementById('intervalBanner');
+    if ((p1Pts === intPoint && oppPts < intPoint) || (oppPts === intPoint && p1Pts < intPoint)) {
+      const insights = buildInsights(m);
+      banner.innerHTML = `<strong>Interval Break (${intPoint} pts)!</strong><br>${insights.quickTip}`;
+      banner.style.display = 'block';
+    }
+  }
+
+  function buildInsights(m) {
+    const analyze = (me, other, myName, otherName) => {
+      const own = {}, myErrors = {}, oppErrors = {};
+      let ownTotal = 0, errTotal = 0, oppErrTotal = 0;
+
+      m.history.forEach(h => {
+        if (h.scorer === me && h.type === 'own') { own[h.code] = (own[h.code] || 0) + 1; ownTotal++; }
+        if (h.scorer === other && h.type === 'gift') { myErrors[h.code] = (myErrors[h.code] || 0) + 1; errTotal++; }
+        if (h.scorer === me && h.type === 'gift') { oppErrors[h.code] = (oppErrors[h.code] || 0) + 1; oppErrTotal++; }
+      });
+
+      const topOwn = Object.keys(own).sort((a,b) => own[b] - own[a])[0];
+      const topErr = Object.keys(myErrors).sort((a,b) => myErrors[b] - myErrors[a])[0];
+      const topOppErr = Object.keys(oppErrors).sort((a,b) => oppErrors[b] - oppErrors[a])[0];
+
+      let html = `<div class="summary-box"><h3>${myName} (${ownTotal + oppErrTotal} pts)</h3>`;
+      html += `<div class="insight-item"><strong>Style:</strong> ${ownTotal} Winners vs. ${errTotal} Unforced Errors.</div>`;
+      html += topOwn
+        ? `<div class="insight-item insight-strength"><strong>Strength:</strong> ${labels[topOwn]} (${own[topOwn]} pts). Keep setting up this shot.</div>`
+        : `<div class="insight-item"><strong>Strength:</strong> No winners logged yet—winning via rally patience.</div>`;
+      html += topErr
+        ? `<div class="insight-item insight-weakness"><strong>Weakness:</strong> Lost ${myErrors[topErr]} pts on <b>${labels[topErr]}</b>. Focus on margin and recovery.</div>`
+        : `<div class="insight-item insight-strength"><strong>Clean Play:</strong> Zero unforced errors logged so far.</div>`;
+
+      let tip = "Keep consistent rally depth.";
+      if (errTotal > ownTotal && errTotal >= 2) tip = `Too many free points given away (${errTotal} errors). Aim higher over the net and play safe lines.`;
+      else if (topOppErr) tip = `${otherName} struggles with <b>${labels[topOppErr]}</b> (${oppErrors[topOppErr]} mistakes)—keep pressuring that area.`;
+
+      html += `<div class="insight-item insight-tip"><strong>Game Plan:</strong> ${tip}</div></div>`;
+      return { html, tip, textSummary: `${myName}: Winners=${ownTotal}, Errors=${errTotal}, Strength=${topOwn ? labels[topOwn] : 'None'}, Weakness=${topErr ? labels[topErr] : 'None'}` };
+    };
+
+    const p1 = analyze('p1', 'opp', m.p1Name, m.oppName);
+    const opp = analyze('opp', 'p1', m.oppName, m.p1Name);
+    return { fullHtml: p1.html + opp.html, quickTip: p1.tip, csvFooter: `${p1.textSummary} | ${opp.textSummary}` };
+  }
+
+  function render() {
+    const m = getActiveMatch();
+    document.getElementById('p1Name').value = m.p1Name;
+    document.getElementById('oppName').value = m.oppName;
+    document.getElementById('matchFormat').value = m.format;
+    document.getElementById('thP1').innerText = m.p1Name;
+    document.getElementById('thOpp').innerText = m.oppName;
+
+    let p1 = 0, opp = 0, rows = '';
+    m.history.forEach((h, i) => {
+      if (h.scorer === 'p1') p1++; else opp++;
+      rows += `<tr>
+        <td>${i + 1}</td>
+        <td>${h.scorer === 'p1' ? p1 : ''}</td>
+        <td>${h.scorer === 'p1' && h.type === 'gift' ? h.code : ''}</td>
+        <td>${h.scorer === 'p1' && h.type === 'own' ? h.code : ''}</td>
+        <td>${h.scorer === 'opp' ? opp : ''}</td>
+        <td>${h.scorer === 'opp' && h.type === 'gift' ? h.code : ''}</td>
+        <td>${h.scorer === 'opp' && h.type === 'own' ? h.code : ''}</td>
+      </tr>`;
+    });
+
+    document.getElementById('p1Score').innerText = p1;
+    document.getElementById('oppScore').innerText = opp;
+    document.getElementById('activeMatchBadge').innerText = `${m.p1Name} ${p1}-${opp} ${m.oppName}`;
+    document.getElementById('sheetBody').innerHTML = rows || '<tr><td colspan="7">No points logged yet</td></tr>';
+    document.getElementById('summaryOutput').innerHTML = buildInsights(m).fullHtml;
+
+    let listHtml = '';
+    store.matches.forEach(item => {
+      const s1 = item.history.filter(h => h.scorer === 'p1').length;
+      const s2 = item.history.filter(h => h.scorer === 'opp').length;
+      const isActive = item.id === m.id;
+      listHtml += `<div class="match-card ${isActive ? 'active-match' : ''}">
+        <div>
+          <strong>${item.p1Name} (${s1}) vs ${item.oppName} (${s2})</strong>
+          <div class="match-meta">${item.date} • ${item.format} pt format ${isActive ? '• Active' : ''}</div>
+        </div>
+        <div class="match-actions">
+          ${!isActive ? `<button onclick="loadMatch('${item.id}')">Open</button>` : ''}
+          <button onclick="deleteMatch('${item.id}')" style="color:#f87171;">Del</button>
+        </div>
+      </div>`;
+    });
+    document.getElementById('matchList').innerHTML = listHtml;
+  }
+
+  function switchTab(tab) {
+    document.querySelectorAll('.tab-content, nav button').forEach(el => el.classList.remove('active'));
+    document.getElementById('tab-' + tab).classList.add('active');
+    document.getElementById('nav-' + tab).classList.add('active');
+  }
+
+  function exportCSV() {
+    const m = getActiveMatch();
+    let csv = `Rally,${m.p1Name} Pts,Gift,Own,${m.oppName} Pts,Gift,Own
+`;
+    let p1 = 0, opp = 0;
+    m.history.forEach((h, i) => {
+      if (h.scorer === 'p1') p1++; else opp++;
+      csv += `${i+1},${h.scorer==='p1'?p1:''},${h.scorer==='p1'&&h.type==='gift'?h.code:''},${h.scorer==='p1'&&h.type==='own'?h.code:''},${h.scorer==='opp'?opp:''},${h.scorer==='opp'&&h.type==='gift'?h.code:''},${h.scorer==='opp'&&h.type==='own'?h.code:''}
+`;
+    });
+    csv += `
+Auto Summary,${buildInsights(m).csvFooter}
+`;
+    downloadBlob(csv, 'text/csv', `${m.p1Name}_vs_${m.oppName}.csv`);
+  }
+
+  function exportAllCSV() {
+    let csv = `Match Date,Player 1,Opponent,Rally,P1 Pts,P1 Gift,P1 Own,Opp Pts,Opp Gift,Opp Own,Match Summary
+`;
+    store.matches.forEach(m => {
+      let p1 = 0, opp = 0;
+      const summary = buildInsights(m).csvFooter;
+      if (m.history.length === 0) {
+        csv += `"${m.date}","${m.p1Name}","${m.oppName}",0,0,,,0,,,"${summary}"
+`;
+      } else {
+        m.history.forEach((h, i) => {
+          if (h.scorer === 'p1') p1++; else opp++;
+          csv += `"${m.date}","${m.p1Name}","${m.oppName}",${i+1},${h.scorer==='p1'?p1:''},${h.scorer==='p1'&&h.type==='gift'?h.code:''},${h.scorer==='p1'&&h.type==='own'?h.code:''},${h.scorer==='opp'?opp:''},${h.scorer==='opp'&&h.type==='gift'?h.code:''},${h.scorer==='opp'&&h.type==='own'?h.code:''},"${i===0 ? summary : ''}"
+`;
+        });
+      }
+    });
+    downloadBlob(csv, 'text/csv', `all_badminton_matches_${new Date().toISOString().slice(0,10)}.csv`);
+  }
+
+  function backupJSON() {
+    downloadBlob(JSON.stringify(store, null, 2), 'application/json', `badminton_all_matches_${new Date().toISOString().slice(0,10)}.json`);
+  }
+
+  function restoreJSON(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const parsed = JSON.parse(e.target.result);
+        if (parsed && Array.isArray(parsed.matches)) {
+          store = parsed;
+          persist();
+          alert('All matches restored!');
+        } else if (parsed && Array.isArray(parsed.history)) {
+          const m = makeBlankMatch(store.matches.length + 1);
+          m.p1Name = parsed.p1Name || 'Player 1';
+          m.oppName = parsed.oppName || 'Opponent';
+          m.format = parsed.format || '21';
+          m.history = parsed.history;
+          store.matches.unshift(m);
+          store.activeId = m.id;
+          persist();
+          alert('Single match imported!');
+        }
+      } catch (err) {
+        alert('Invalid JSON backup file.');
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  function downloadBlob(content, type, filename) {
+    const blob = new Blob([content], { type });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+  }
+
+  render();
+</script>
+</body>
+</html>
